@@ -442,7 +442,8 @@ pure def recoverer_middleware(log: ?logging.Logger = None) -> (proc(Context, pro
 
 
 pure def access_log_middleware(log: logging.Logger) -> (proc(Context, proc(int, dict[str, str], bytes) -> None) -> None) -> proc(Context, proc(int, dict[str, str], bytes) -> None) -> None:
-    """Log request method/path plus response status/latency when written."""
+    """Log request method/path, client address/port plus response
+    status/latency when written."""
     pure def middleware(next_handler: proc(Context, proc(int, dict[str, str], bytes) -> None) -> None):
         def wrapped(ctx: Context, respond: proc(int, dict[str, str], bytes) -> None):
             req_method = ctx.request.method
@@ -450,7 +451,7 @@ pure def access_log_middleware(log: logging.Logger) -> (proc(Context, proc(int, 
             stopwatch = time.Stopwatch()
 
             def wrapped_respond(status: int, headers: dict[str, str], body: bytes):
-                log.info("HTTP response", {"method": method, "path": ctx.path, "status": status, "latency_ms": stopwatch.elapsed().to_float() * 1000.0})
+                log.info("HTTP response", {"method": method, "path": ctx.path, "address": ctx.request.remote_address, "port": ctx.request.remote_port, "status": status, "latency_ms": stopwatch.elapsed().to_float() * 1000.0})
                 respond(status, headers, body)
 
             next_handler(ctx, wrapped_respond)
